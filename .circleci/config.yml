@@ -213,10 +213,10 @@ jobs:
             meson test -C _build
 
       - run:
-          name: run cpp tests with debug symbols
+          name: run cpp tests with debug symbols and sanitizers
           command: |
             . env/bin/activate
-            meson setup _build -Dbuildtype=debug --reconfigure
+            meson setup _build -Dbuildtype=debug -Db_sanitize=address,undefined --reconfigure
             meson compile -C _build
             meson test -C _build
 
