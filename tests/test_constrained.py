@@ -527,6 +527,16 @@ class TestFixVariable(unittest.TestCase):
 
         self.assertNotIn('discrete', cqm.discrete)  # reduced to size 1
 
+    def test_self_loop(self):
+        i = dimod.Integer('i')
+
+        cqm = CQM()
+        cqm.set_objective(3*i*i)
+
+        cqm.fix_variable('i', -2)
+
+        self.assertEqual(cqm.objective.offset, 12)
+
 
 class TestFixVariables(unittest.TestCase):
     def test_typical(self):
