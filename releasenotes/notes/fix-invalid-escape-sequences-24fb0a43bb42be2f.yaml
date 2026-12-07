@@ -1,3 +1,0 @@
----
-fixes:
-  - Fix a ``SyntaxWarning`` when importing dimod with Python 3.12 or later.
