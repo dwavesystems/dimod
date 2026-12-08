@@ -511,7 +511,7 @@ def power_r(
     *,
     seed: Union[None, int, np.random.Generator] = None,
 ) -> BinaryQuadraticModel:
-    """Generate an Ising model for a POWERr problem.
+    r"""Generate an Ising model for a POWERr problem.
 
     In POWERr problems all linear biases are zero and quadratic values are integers
     between ``-r`` to ``r``, excluding zero. Quadratic values are distributed as a

@@ -53,25 +53,25 @@ class TestEffectiveSampleSize(unittest.TestCase):
         with self.subTest("Invalid test function output (output too short) should raise an error."):
             self.assertRaisesRegex(
                 ValueError,
-                "floats of \*length\* equal to the sample size of the sample set. The sample",
+                r"floats of \*length\* equal to the sample size of the sample set. The sample",
                 estimate_ess_ss, sample_set, lambda ss: [1.0])
 
         with self.subTest("Invalid test function output (nonfloat output) should raise an error."):
             self.assertRaisesRegex(
                 ValueError,
-                "The test function should return an iterable of \*floats\* with length equal to the",
+                r"The test function should return an iterable of \*floats\* with length equal to the",
                 estimate_ess_ss, sample_set, lambda ss: [None, "hey"])
 
         with self.subTest("Invalid test function output (noniterable output) should raise an error."):
             self.assertRaisesRegex(
                 ValueError,
-                "The test function should return an \*iterable\* of floats with length equal to the",
+                r"The test function should return an \*iterable\* of floats with length equal to the",
                 estimate_ess_ss, sample_set, lambda ss: None)
 
         with self.subTest("Invalid test function output (matrix output) should raise an error."):
             self.assertRaisesRegex(
                 ValueError,
-                "The test function should consume a sample set and return a \*flat\* iterable of",
+                r"The test function should consume a sample set and return a \*flat\* iterable of",
                 estimate_ess_ss, sample_set, lambda ss: [[1.0]])
 
         with self.subTest("ESS value should be the same as manually invoking the array version."):
