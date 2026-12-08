@@ -43,6 +43,18 @@ class TestRoofDuality(unittest.TestCase):
             self.assertEqual(val, 1)
         self.assertEqual(lb, 0.0)
 
+    def test_integer_labels_out_of_order(self):
+        # labels 0 and 1, stored in the order [1, 0]
+        bqm = dimod.BinaryQuadraticModel({1: -1, 0: 1}, {}, 'BINARY')
+
+        lb, fixed = roof_duality(bqm, strict=True)
+        self.assertEqual(fixed, {0: 0, 1: 1})
+        self.assertEqual(lb, -1.0)
+
+        lb, fixed = roof_duality(bqm, strict=False)
+        self.assertEqual(fixed, {0: 0, 1: 1})
+        self.assertEqual(lb, -1.0)
+
     def test_3path(self):
         bqm = dimod.BinaryQuadraticModel.from_ising({'a': 10}, {'ab': -1, 'bc': 1})
         lb, fixed = roof_duality(bqm)

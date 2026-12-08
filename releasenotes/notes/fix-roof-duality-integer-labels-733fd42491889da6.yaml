@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    Fix ``roof_duality()`` assigning values to the wrong variables when a binary
+    quadratic model's integer labels are not stored in order.
