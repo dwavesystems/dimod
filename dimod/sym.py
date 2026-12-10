@@ -61,6 +61,14 @@ class Comparison(abc.ABC):
     def sense(self):
         pass
 
+    def __bool__(self):
+        # Python evaluates `5 <= x <= 100` as `(5 <= x) and (x <= 100)`,
+        # which would otherwise silently return only `x <= 100`. Eq
+        # overrides this to test equality.
+        raise TypeError("the truth value of an inequality is ambiguous; to bound an "
+                        "expression on both sides, such as 5 <= x <= 100, add "
+                        "x >= 5 and x <= 100 as separate constraints")
+
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.lhs!r}, {self.rhs!r})"
 

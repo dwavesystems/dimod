@@ -19,6 +19,13 @@ import dimod
 
 
 class TestComparison(unittest.TestCase):
+    def test_chained_inequality(self):
+        # https://github.com/dwavesystems/dimod/issues/1299
+        x = dimod.Integer('x')
+
+        with self.assertRaises(TypeError):
+            5 <= x <= 100
+
     def test_repr(self):
         x, y = dimod.Binaries('xy')
         i, = dimod.Integers('i')
