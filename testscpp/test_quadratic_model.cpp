@@ -495,6 +495,36 @@ SCENARIO("quadratic models with square terms") {
             auto en = qm.energy(sample.begin());
             THEN("the energy incorporates the square terms") { CHECK(en == 18); }
         }
+
+        WHEN("a variable with a square term is substituted") {
+            // i -> 2*i + 5 in i*i + 2*i*j + 3*j*j
+            // gives 4*i*i + 4*i*j + 3*j*j + 20*i + 10*j + 25
+            qm.substitute_variable(i, 2, 5);
+
+            THEN("the square term contributes to the linear bias and the offset") {
+                CHECK(qm.quadratic(i, i) == 4);
+                CHECK(qm.quadratic(i, j) == 4);
+                CHECK(qm.quadratic(j, j) == 3);
+                CHECK(qm.linear(i) == 20);
+                CHECK(qm.linear(j) == 10);
+                CHECK(qm.offset() == 25);
+            }
+        }
+
+        WHEN("all variables are substituted") {
+            // i -> 2*i + 5 and j -> 2*j + 5 in i*i + 2*i*j + 3*j*j
+            // gives 4*i*i + 8*i*j + 12*j*j + 40*i + 80*j + 150
+            qm.substitute_variables(2, 5);
+
+            THEN("the square terms contribute to the linear biases and the offset") {
+                CHECK(qm.quadratic(i, i) == 4);
+                CHECK(qm.quadratic(i, j) == 8);
+                CHECK(qm.quadratic(j, j) == 12);
+                CHECK(qm.linear(i) == 40);
+                CHECK(qm.linear(j) == 80);
+                CHECK(qm.offset() == 150);
+            }
+        }
     }
 }
 

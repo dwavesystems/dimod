@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    Fix ``ConstrainedQuadraticModel.fix_variable()`` and ``fix_variables()``
+    with the default ``inplace=True`` dropping the constant term of an integer
+    variable's square.

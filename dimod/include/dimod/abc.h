@@ -1114,6 +1114,14 @@ void QuadraticModelBase<bias_type, index_type>::substitute_variable(index_type v
 
     if (has_adj()) {
         for (auto& term : (*adj_ptr_)[v]) {
+            if (term.v == v) {
+                // self-loop: b*(m*v + o)^2 == b*m^2*v*v + 2*b*m*o*v + b*o^2
+                offset_ += term.bias * offset * offset;
+                linear_biases_[v] += 2 * term.bias * multiplier * offset;
+                term.bias *= multiplier * multiplier;
+                continue;
+            }
+
             linear_biases_[term.v] += term.bias * offset;
 
             // the quadratic interactions
@@ -1141,6 +1149,11 @@ void QuadraticModelBase<bias_type, index_type>::substitute_variables(bias_type m
             for (auto& term : (*adj_ptr_)[v]) {
                 offset_ += quad_offset_mp * term.bias;
                 linear_biases_[v] += lin_quad_mp * term.bias;
+                if (static_cast<size_type>(term.v) == v) {
+                    // a self-loop is stored once rather than twice, so add the other half
+                    offset_ += quad_offset_mp * term.bias;
+                    linear_biases_[v] += lin_quad_mp * term.bias;
+                }
                 term.bias *= quad_mp;
             }
         }
