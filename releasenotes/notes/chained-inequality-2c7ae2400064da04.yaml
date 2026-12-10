@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    Chained inequalities such as ``5 <= x <= 100`` now raise a ``TypeError``
+    instead of silently dropping the lower bound.
