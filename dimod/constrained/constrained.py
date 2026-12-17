@@ -974,7 +974,7 @@ class ConstrainedQuadraticModel(cyConstrainedQuadraticModel):
             constraint_labels = set()
             for arch in zf.namelist():
                 # even on windows zip uses /
-                match = re.match("constraints/([^/]+)/", arch)
+                match = re.match(r"^constraints/(.+)/lhs$", arch)
                 if match is not None:
                     constraint_labels.add(match.group(1))
 
@@ -1083,7 +1083,7 @@ class ConstrainedQuadraticModel(cyConstrainedQuadraticModel):
             constraint_labels = set()
             for arch in zf.namelist():
                 # even on windows zip uses /
-                match = re.match("constraints/([^/]+)/", arch)
+                match = re.match(r"^constraints/(.+)/lhs$", arch)
                 if match is not None:
                     constraint_labels.add(match.group(1))
 
@@ -1818,7 +1818,35 @@ class ConstrainedQuadraticModel(cyConstrainedQuadraticModel):
 
             for label, constraint in self.constraints.items():
                 # put everything in a constraints/label/ directory
-                lstr = json.dumps(serialize_variable(label))
+                # ensure_ascii=False so that non-ASCII labels (e.g. "café")
+                # are stored literally rather than as "\uXXXX" escapes,
+                # which contain a backslash (see below).
+                lstr = json.dumps(serialize_variable(label),
+                                  ensure_ascii=False)
+
+                if "/" in lstr:
+                    # The label becomes a directory in the zip archive, so a
+                    # "/" would be read back as a path separator rather than
+                    # as part of the label (see #1358). Fail here, where the
+                    # user can still rename the constraint, instead of
+                    # writing a file that from_file() cannot read.
+                    raise ValueError(
+                        f"cannot serialize constraint label {label!r}: "
+                        "labels containing '/' are not supported by the "
+                        "CQM file format")
+
+                if os.sep == "\\" and "\\" in lstr:
+                    # On Windows, zipfile rewrites os.sep ("\\") to "/" in
+                    # archive member names, so a serialized label containing
+                    # a backslash -- from a literal "\\", a null character,
+                    # a quote, or another JSON escape -- would be stored
+                    # with "/" instead and read back as a different label
+                    # or not at all. Fail here rather than write a file
+                    # that from_file() cannot read faithfully.
+                    raise ValueError(
+                        f"cannot serialize constraint label {label!r}: "
+                        "labels whose serialized form contains '\\\\' are "
+                        "not supported by the CQM file format on Windows")
 
                 with zf.open(f'constraints/{lstr}/lhs', "w", force_zip64=True) as fdst:
                     constraint.lhs._into_file(fdst)
