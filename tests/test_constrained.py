@@ -12,11 +12,13 @@
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
 
+import io
 import itertools
 import json
 import numbers
 import os
 import unittest
+import zipfile
 
 from textwrap import dedent
 
@@ -1412,6 +1414,36 @@ class TestSerialization(unittest.TestCase):
                 cqm.add_constraint(dimod.Binary("x") == 1, label=label)
                 with self.assertRaises(ValueError):
                     cqm.to_file()
+
+    def test_read_old_file_with_slash_in_constraint_label(self):
+        # Older versions serialized a label like "a/b" as the zip member
+        # prefix 'constraints/"a/b"/', which from_file() could not read
+        # back (see #1358). Simulate such a file by renaming the members
+        # of a file written with a placeholder label, and check that the
+        # constraint is recovered under its original label.
+        for label in ["a/b", "/leading", "trailing/"]:
+            with self.subTest(label=label):
+                cqm = dimod.CQM()
+                cqm.add_constraint(dimod.Binary("x") == 1, label="placeholder")
+                data = cqm.to_file().read()
+
+                # the zip archive follows the file header
+                header, archive = data.split(b"PK\x03\x04", 1)
+                renamed = io.BytesIO()
+                with zipfile.ZipFile(io.BytesIO(b"PK\x03\x04" + archive)) as zin, \
+                        zipfile.ZipFile(renamed, mode="w") as zout:
+                    for name in zin.namelist():
+                        zout.writestr(
+                            name.replace('constraints/"placeholder"/',
+                                         f"constraints/{json.dumps(label)}/"),
+                            zin.read(name))
+
+                old_file = io.BytesIO(header + renamed.getvalue())
+                new = CQM.from_file(old_file)
+                self.assertEqual(list(new.constraints), [label])
+                self.assertEqual(new.constraints[label].rhs, 1)
+                self.assertEqual(list(new.constraints[label].lhs.variables),
+                                 ["x"])
 
     def test_unusual_constraint_labels_round_trip(self):
         # Labels whose serialized form contains a backslash ("a\\b", null,
