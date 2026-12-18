@@ -12,10 +12,13 @@
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
 
+import io
 import itertools
 import json
 import numbers
+import os
 import unittest
+import zipfile
 
 from textwrap import dedent
 
@@ -1402,6 +1405,71 @@ class TestSerialization(unittest.TestCase):
         for v in cqm.variables:
             self.assertEqual(new.lower_bound(v), cqm.lower_bound(v))
             self.assertEqual(new.upper_bound(v), cqm.upper_bound(v))
+
+    def test_constraint_label_with_slash(self):
+        # https://github.com/dwavesystems/dimod/issues/1358
+        for label in ["a/b", "/leading", "trailing/", ("a/b", 1)]:
+            with self.subTest(label=label):
+                cqm = dimod.CQM()
+                cqm.add_constraint(dimod.Binary("x") == 1, label=label)
+                with self.assertRaises(ValueError):
+                    cqm.to_file()
+
+    def test_read_old_file_with_slash_in_constraint_label(self):
+        # Older versions serialized a label like "a/b" as the zip member
+        # prefix 'constraints/"a/b"/', which from_file() could not read
+        # back (see #1358). Simulate such a file by renaming the members
+        # of a file written with a placeholder label, and check that the
+        # constraint is recovered under its original label.
+        for label in ["a/b", "/leading", "trailing/"]:
+            with self.subTest(label=label):
+                cqm = dimod.CQM()
+                cqm.add_constraint(dimod.Binary("x") == 1, label="placeholder")
+                data = cqm.to_file().read()
+
+                # the zip archive follows the file header
+                header, archive = data.split(b"PK\x03\x04", 1)
+                renamed = io.BytesIO()
+                with zipfile.ZipFile(io.BytesIO(b"PK\x03\x04" + archive)) as zin, \
+                        zipfile.ZipFile(renamed, mode="w") as zout:
+                    for name in zin.namelist():
+                        zout.writestr(
+                            name.replace('constraints/"placeholder"/',
+                                         f"constraints/{json.dumps(label)}/"),
+                            zin.read(name))
+
+                old_file = io.BytesIO(header + renamed.getvalue())
+                new = CQM.from_file(old_file)
+                self.assertEqual(list(new.constraints), [label])
+                self.assertEqual(new.constraints[label].rhs, 1)
+                self.assertEqual(list(new.constraints[label].lhs.variables),
+                                 ["x"])
+
+    def test_unusual_constraint_labels_round_trip(self):
+        # Labels whose serialized form contains a backslash ("a\\b", null,
+        # quote) only round-trip where os.sep is not "\\"; on Windows
+        # zipfile rewrites "\\" to "/" in member names, so to_file()
+        # rejects them there (see the Windows-only test below).
+        labels = ["", "a b", "a.b", "caf\u00e9", "\U0001f600", 1, ("a", 1)]
+        if os.sep != "\\":
+            labels += ["a\\b", "a\x00b", 'a"b']
+        for label in labels:
+            with self.subTest(label=label):
+                cqm = dimod.CQM()
+                cqm.add_constraint(dimod.Binary("x") == 1, label=label)
+                with cqm.to_file() as f:
+                    new = CQM.from_file(f)
+                self.assertEqual(list(new.constraints), [label])
+
+    @unittest.skipUnless(os.sep == "\\", "Windows-only zipfile behavior")
+    def test_constraint_label_with_backslash_windows(self):
+        # https://github.com/dwavesystems/dimod/issues/1358
+        for label in ["a\\b", "a\x00b", 'a"b', ("a\\b", 1)]:
+            with self.subTest(label=label):
+                cqm = dimod.CQM()
+                cqm.add_constraint(dimod.Binary("x") == 1, label=label)
+                with self.assertRaises(ValueError):
+                    cqm.to_file()
 
 
 class TestSetObjective(unittest.TestCase):

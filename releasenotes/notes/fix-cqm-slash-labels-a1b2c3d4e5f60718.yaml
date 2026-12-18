@@ -1,0 +1,9 @@
+---
+fixes:
+  - |
+    Raise a ``ValueError`` when serializing a constrained quadratic model
+    whose constraint label contains ``"/"`` (or, on Windows, whose serialized
+    form contains ``"\\"``), instead of writing a file that
+    ``CQM.from_file()`` cannot read faithfully. Files written by older
+    versions with ``"/"`` in a constraint label can now be read back.
+    See `#1358 <https://github.com/dwavesystems/dimod/issues/1358>`_.
